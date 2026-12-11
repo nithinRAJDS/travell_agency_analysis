@@ -2,7 +2,7 @@
 primaryColor = "#005F73"
 backgroundColor = "#F0F9FF"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#0F172A"
+textColor = "#000000"
 font = "sans serif"
 
 [server]

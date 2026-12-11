@@ -9,99 +9,169 @@ from step3_recommender import explore_by_country, recommend_for_user
 
 st.set_page_config(page_title="WanderLens AI ✈️", page_icon="✈️", layout="wide")
 
-# High-Contrast Dark Typography + Vibrant Tourism Theme
+# Strict Polarity Contrast CSS:
+# Light/White Backgrounds -> Pure Black Text (#000000)
+# Dark/Black Backgrounds (Dropdown popovers, dark headers, tooltips, dark buttons) -> Pure White Text (#FFFFFF)
 st.markdown(
     """
 <style>
-    .stApp {
-        background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 55%, #FFF7ED 100%);
-        color: #0F172A !important;
+    /* 1. Light/White Surfaces -> Pure Black Font (#000000) */
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    [data-testid="stSidebar"],
+    [data-testid="stSidebarContent"],
+    [data-testid="stHeader"] {
+        background-color: #F0F9FF !important;
+        color: #000000 !important;
     }
-    /* Force dark readable font across all labels, text, markdown, metrics, and widgets */
-    html, body, p, span, div, label, li, td, th, .stMarkdown, .stText,
-    [data-testid="stWidgetLabel"] p, [data-testid="stSidebar"] p,
-    [data-testid="stSidebar"] label, [data-testid="stSidebar"] span {
-        color: #0F172A !important;
+
+    .stApp p, .stApp span, .stApp label, .stApp li, .stApp div,
+    [data-testid="stSidebar"] p, [data-testid="stSidebar"] span, [data-testid="stSidebar"] label,
+    [data-testid="stWidgetLabel"] p, [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li, [data-testid="stMarkdownContainer"] span {
+        color: #000000 !important;
     }
+
     h1, h2, h3, h4, h5, h6 {
-        color: #004E5F !important;
+        color: #000000 !important;
         font-weight: 800 !important;
     }
+
+    /* White Cards & Metric Containers -> Pure Black Text */
+    div[data-testid="metric-container"],
+    .card,
+    [data-testid="stExpander"] {
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    div[data-testid="metric-container"] {
+        border-left: 5px solid #005F73;
+        padding: 14px 18px;
+    }
+
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricValue"] div,
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricLabel"] p,
+    .card h4, .card p, .card strong, .card span,
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary p {
+        color: #000000 !important;
+    }
+
+    .card {
+        padding: 1.15rem;
+        border-top: 5px solid #005F73;
+        margin-bottom: 1rem;
+    }
+
+    /* Light Inputs & Selectboxes -> White Background + Black Text */
+    div[data-baseweb="select"] > div,
+    div[data-baseweb="input"] > div,
+    input, textarea {
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+        border: 1px solid #94A3B8 !important;
+    }
+
+    div[data-baseweb="select"] span,
+    div[data-baseweb="select"] div {
+        color: #000000 !important;
+    }
+
+    /* Dataframes / Tables -> White Background + Black Text */
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"],
+    table, thead, tbody, tr, th, td {
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+    }
+
+    /* 2. Dark / Black Surfaces -> Pure White Font (#FFFFFF) */
     .banner {
-        background: linear-gradient(90deg, #005F73 0%, #0A9396 55%, #CA6702 100%);
+        background-color: #0F172A !important;
         padding: 1.6rem;
         border-radius: 14px;
         text-align: center;
         margin-bottom: 1.2rem;
-        box-shadow: 0 6px 18px rgba(0, 95, 115, 0.25);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
-    .banner h1, .banner p {
+
+    .banner h1, .banner p, .banner span {
         color: #FFFFFF !important;
     }
-    div[data-testid="metric-container"] {
-        background-color: #FFFFFF;
-        border-left: 5px solid #005F73;
-        padding: 14px 18px;
-        border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-    }
-    [data-testid="stMetricValue"] {
-        color: #005F73 !important;
-        font-weight: 800 !important;
-    }
-    [data-testid="stMetricLabel"] {
-        color: #1E293B !important;
-        font-weight: 700 !important;
-    }
-    .card {
-        background: #FFFFFF;
-        padding: 1.15rem;
-        border-radius: 14px;
-        border-top: 5px solid #CA6702;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-        margin-bottom: 1rem;
-    }
-    .card h4 {
-        color: #005F73 !important;
-        margin-bottom: 0.45rem;
-        font-size: 1.12rem;
-    }
-    .card p {
-        color: #0F172A !important;
-        font-size: 0.94rem;
-        line-height: 1.5;
-        margin: 0.25rem 0;
-    }
-    .badge-price {
-        display: inline-block;
-        background-color: #FEF3C7;
-        color: #92400E !important;
-        font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 8px;
-        font-size: 0.88rem;
-        margin-top: 4px;
-    }
-    .badge-transit {
-        display: inline-block;
-        background-color: #E0F2FE;
-        color: #075985 !important;
-        font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 8px;
-        font-size: 0.88rem;
-        margin-top: 4px;
-    }
-    .stButton>button {
-        background: linear-gradient(90deg, #005F73 0%, #0A9396 100%) !important;
+
+    /* Dark Primary Buttons -> Black/Dark Teal Background + Pure White Text */
+    .stButton > button {
+        background-color: #0F172A !important;
         color: #FFFFFF !important;
-        border: none;
+        border: none !important;
         border-radius: 10px;
         padding: 0.6rem 1.4rem;
         font-weight: 700;
     }
-    .stButton>button p {
+
+    .stButton > button p,
+    .stButton > button span,
+    .stButton > button div {
         color: #FFFFFF !important;
+    }
+
+    .stButton > button:hover {
+        background-color: #005F73 !important;
+        color: #FFFFFF !important;
+    }
+
+    /* Dark Dropdown Menus / Popovers / Tooltips -> Dark Background + White Text */
+    div[data-baseweb="popover"],
+    div[data-baseweb="popover"] ul,
+    ul[role="listbox"],
+    li[role="option"],
+    [data-baseweb="tooltip"] {
+        background-color: #0F172A !important;
+        color: #FFFFFF !important;
+    }
+
+    div[data-baseweb="popover"] li,
+    div[data-baseweb="popover"] span,
+    div[data-baseweb="popover"] div,
+    ul[role="listbox"] li,
+    li[role="option"] span,
+    [data-baseweb="tooltip"] div {
+        color: #FFFFFF !important;
+    }
+
+    li[role="option"]:hover,
+    li[role="option"][aria-selected="true"] {
+        background-color: #005F73 !important;
+        color: #FFFFFF !important;
+    }
+
+    /* High-Contrast Badges on White Cards */
+    .badge-price {
+        display: inline-block;
+        background-color: #0F172A !important;
+        color: #FFFFFF !important;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        margin-top: 4px;
+    }
+
+    .badge-transit {
+        display: inline-block;
+        background-color: #E2E8F0 !important;
+        color: #000000 !important;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        margin-top: 4px;
     }
 </style>
 <div class="banner">
@@ -198,7 +268,6 @@ if tab == "🌍 1. Country Trip & Price Explorer":
         top_transit = results_df["BestTransport"].mode()[0]
         k4.metric("🚀 Top Transit Mode", top_transit.split("+")[0].strip())
 
-        # Quick summary table
         with st.expander("📋 View Full Comparison Table (Places, Categories, Ratings, Prices & Transport)", expanded=True):
             display_cols = pd.DataFrame({
                 "Attraction": results_df["Attraction"],
@@ -216,7 +285,6 @@ if tab == "🌍 1. Country Trip & Price Explorer":
             })
             st.dataframe(display_cols, use_container_width=True, hide_index=True)
 
-        # Visual Cards for Top Destinations
         st.markdown("### 🌟 Top Recommended Places & Travel Plan")
         cols = st.columns(3)
         for idx, (_, row) in enumerate(results_df.head(9).iterrows()):
@@ -253,13 +321,15 @@ elif tab == "📊 2. Tourism Insights (EDA)":
         top_types = master_df["AttractionTypeName"].value_counts().head(10).reset_index()
         top_types.columns = ["Type", "Visits"]
         fig1 = px.bar(top_types, x="Visits", y="Type", orientation="h", title="🪂 Most Visited Categories", color="Visits", color_continuous_scale="Teal")
-        fig1.update_layout(font=dict(color="#0F172A"), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        fig1.update_layout(font=dict(color="#000000"), title_font=dict(color="#000000"), paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF")
+        fig1.update_xaxes(tickfont=dict(color="#000000"), title_font=dict(color="#000000"))
+        fig1.update_yaxes(tickfont=dict(color="#000000"), title_font=dict(color="#000000"))
         st.plotly_chart(fig1, use_container_width=True)
     with col2:
         modes = master_df["VisitModeLabel"].value_counts().reset_index()
         modes.columns = ["Mode", "Count"]
         fig2 = px.pie(modes, names="Mode", values="Count", hole=0.45, title="🚃 Traveler Visit Modes")
-        fig2.update_layout(font=dict(color="#0F172A"), paper_bgcolor="rgba(0,0,0,0)")
+        fig2.update_layout(font=dict(color="#000000"), title_font=dict(color="#000000"), paper_bgcolor="#FFFFFF")
         st.plotly_chart(fig2, use_container_width=True)
 
 # -----------------------------------------------------------------------------
@@ -329,5 +399,7 @@ elif tab == "🧳 4. Traveler Mode Classifier":
 
         prob_df = pd.DataFrame({"Mode": encoders["VisitModeLabel"].classes_, "Probability (%)": np.round(probs * 100, 1)})
         fig_p = px.bar(prob_df, x="Probability (%)", y="Mode", orientation="h", color="Probability (%)", color_continuous_scale="Teal")
-        fig_p.update_layout(font=dict(color="#0F172A"), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        fig_p.update_layout(font=dict(color="#000000"), title_font=dict(color="#000000"), paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF")
+        fig_p.update_xaxes(tickfont=dict(color="#000000"), title_font=dict(color="#000000"))
+        fig_p.update_yaxes(tickfont=dict(color="#000000"), title_font=dict(color="#000000"))
         st.plotly_chart(fig_p, use_container_width=True)
