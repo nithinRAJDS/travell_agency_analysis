@@ -92,6 +92,7 @@ def build_master_dataset(uploaded_dict=None):
         tx["VisitModeName"] = tx["VisitMode"].astype(str)
     tx["VisitModeLabel"] = tx["VisitModeName"].map(MODE_EMOJI).fillna(tx["VisitModeName"])
 
+    # User Origin Geography (City -> Country -> Region -> Continent)
     user_geo = (
         user.merge(city[["CityId", "CityName"]].rename(columns={"CityName": "UserCity"}), on="CityId", how="left")
         .merge(country[["CountryId", "Country"]], on="CountryId", how="left")
@@ -99,16 +100,51 @@ def build_master_dataset(uploaded_dict=None):
         .merge(continent[["ContinentId", "Continent"]], on="ContinentId", how="left")
     )
 
-    dest_city = city[["CityId", "CityName"]].rename(
-        columns={"CityId": "AttractionCityId", "CityName": "DestinationCity"}
+    # Destination Geography (AttractionCityId -> City -> Country -> Continent)
+    dest_geo = (
+        city[["CityId", "CityName", "CountryId"]]
+        .rename(columns={"CityId": "AttractionCityId", "CityName": "DestinationCity", "CountryId": "DestCountryId"})
+        .merge(
+            country[["CountryId", "Country", "RegionId"]].rename(
+                columns={"CountryId": "DestCountryId", "Country": "DestinationCountry", "RegionId": "DestRegionId"}
+            ),
+            on="DestCountryId",
+            how="left",
+        )
+        .merge(
+            region[["RegionId", "ContinentId"]].rename(
+                columns={"RegionId": "DestRegionId", "ContinentId": "DestContinentId"}
+            ),
+            on="DestRegionId",
+            how="left",
+        )
+        .merge(
+            continent[["ContinentId", "Continent"]].rename(
+                columns={"ContinentId": "DestContinentId", "Continent": "DestinationContinent"}
+            ),
+            on="DestContinentId",
+            how="left",
+        )
     )
-    item_full = item.merge(dest_city, on="AttractionCityId", how="left").merge(
+
+    item_full = item.merge(dest_geo, on="AttractionCityId", how="left").merge(
         atype, on="AttractionTypeId", how="left"
     )
 
     master = tx.merge(user_geo, on="UserId", how="inner").merge(item_full, on="AttractionId", how="inner")
 
-    for col in ["Continent", "Region", "Country", "UserCity", "DestinationCity", "AttractionTypeName", "VisitModeLabel"]:
+    fill_cols = [
+        "Continent",
+        "Region",
+        "Country",
+        "UserCity",
+        "DestinationCity",
+        "DestinationCountry",
+        "DestinationContinent",
+        "AttractionTypeName",
+        "VisitModeLabel",
+    ]
+    for col in fill_cols:
         master[col] = master[col].fillna("Unknown")
 
     master["Rating"] = pd.to_numeric(master["Rating"], errors="coerce")

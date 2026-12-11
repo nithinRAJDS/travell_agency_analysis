@@ -5,26 +5,108 @@ import streamlit as st
 
 from step1_data_pipeline import build_master_dataset
 from step2_ml_models import train_models
-from step3_recommender import recommend_by_persona, recommend_for_user
+from step3_recommender import explore_by_country, recommend_for_user
 
 st.set_page_config(page_title="WanderLens AI ✈️", page_icon="✈️", layout="wide")
 
+# High-Contrast Dark Typography + Vibrant Tourism Theme
 st.markdown(
     """
 <style>
-    .stApp { background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 55%, #FFF7ED 100%); }
+    .stApp {
+        background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 55%, #FFF7ED 100%);
+        color: #0F172A !important;
+    }
+    /* Force dark readable font across all labels, text, markdown, metrics, and widgets */
+    html, body, p, span, div, label, li, td, th, .stMarkdown, .stText,
+    [data-testid="stWidgetLabel"] p, [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] label, [data-testid="stSidebar"] span {
+        color: #0F172A !important;
+    }
+    h1, h2, h3, h4, h5, h6 {
+        color: #004E5F !important;
+        font-weight: 800 !important;
+    }
     .banner {
-        background: linear-gradient(90deg, #006D77 0%, #028090 55%, #E29578 100%);
-        padding: 1.6rem; border-radius: 14px; color: white; text-align: center; margin-bottom: 1.2rem;
+        background: linear-gradient(90deg, #005F73 0%, #0A9396 55%, #CA6702 100%);
+        padding: 1.6rem;
+        border-radius: 14px;
+        text-align: center;
+        margin-bottom: 1.2rem;
+        box-shadow: 0 6px 18px rgba(0, 95, 115, 0.25);
+    }
+    .banner h1, .banner p {
+        color: #FFFFFF !important;
+    }
+    div[data-testid="metric-container"] {
+        background-color: #FFFFFF;
+        border-left: 5px solid #005F73;
+        padding: 14px 18px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    [data-testid="stMetricValue"] {
+        color: #005F73 !important;
+        font-weight: 800 !important;
+    }
+    [data-testid="stMetricLabel"] {
+        color: #1E293B !important;
+        font-weight: 700 !important;
     }
     .card {
-        background: white; padding: 1rem; border-radius: 12px;
-        border-top: 4px solid #E29578; box-shadow: 0 4px 10px rgba(0,0,0,0.06); margin-bottom: 1rem;
+        background: #FFFFFF;
+        padding: 1.15rem;
+        border-radius: 14px;
+        border-top: 5px solid #CA6702;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        margin-bottom: 1rem;
+    }
+    .card h4 {
+        color: #005F73 !important;
+        margin-bottom: 0.45rem;
+        font-size: 1.12rem;
+    }
+    .card p {
+        color: #0F172A !important;
+        font-size: 0.94rem;
+        line-height: 1.5;
+        margin: 0.25rem 0;
+    }
+    .badge-price {
+        display: inline-block;
+        background-color: #FEF3C7;
+        color: #92400E !important;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        margin-top: 4px;
+    }
+    .badge-transit {
+        display: inline-block;
+        background-color: #E0F2FE;
+        color: #075985 !important;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        margin-top: 4px;
+    }
+    .stButton>button {
+        background: linear-gradient(90deg, #005F73 0%, #0A9396 100%) !important;
+        color: #FFFFFF !important;
+        border: none;
+        border-radius: 10px;
+        padding: 0.6rem 1.4rem;
+        font-weight: 700;
+    }
+    .stButton>button p {
+        color: #FFFFFF !important;
     }
 </style>
 <div class="banner">
-    <h1>✈️ WanderLens AI: Tourism Experience Analytics 🪂</h1>
-    <p>9-Table Relational Warehouse • Air ✈️ • Scenic Rail 🚝 • Heritage Trams 🚃 • Adventure 🪂</p>
+    <h1>✈️ WanderLens AI: Smart Country & Trip Explorer 🪂</h1>
+    <p>Discover Places by Country & Category • Ratings • Travel Cost Estimator • Best Transit Mode 🚝🚃</p>
 </div>
 """,
     unsafe_allow_html=True,
@@ -34,7 +116,12 @@ with st.sidebar:
     st.header("🧭 Navigation")
     tab = st.radio(
         "Choose Module:",
-        ["📊 1. EDA & Schema", "⭐ 2. Rating Regression", "🧳 3. Mode Classifier", "🗺️ 4. Recommender"],
+        [
+            "🌍 1. Country Trip & Price Explorer",
+            "📊 2. Tourism Insights (EDA)",
+            "⭐ 3. Satisfaction Predictor",
+            "🧳 4. Traveler Mode Classifier",
+        ],
     )
     with st.expander("📂 Upload CSVs (if not in ./data/)"):
         uploads = {
@@ -60,44 +147,140 @@ if missing:
 
 reg_model, clf_model, encoders, reg_metrics, clf_metrics = get_models(master_df)
 
-if tab == "📊 1. EDA & Schema":
+# -----------------------------------------------------------------------------
+# MODULE 1: EASY COUNTRY, CATEGORY, RATING, PRICE & TRANSPORT EXPLORER
+# -----------------------------------------------------------------------------
+if tab == "🌍 1. Country Trip & Price Explorer":
+    st.subheader("🗺️ Explore Places by Country, Category, Rating, Cost & Best Transit")
+    st.write(
+        "Select where you are traveling from and the destination country you want to explore. "
+        "We will list matching attractions sorted by rating, estimated travel budget, and the best mode of transport."
+    )
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        origin_countries = sorted(master_df["Country"].unique())
+        default_origin = origin_countries.index("India") if "India" in origin_countries else 0
+        origin_country = st.selectbox("🏠 Your Starting Country", origin_countries, index=default_origin)
+        origin_continent = master_df[master_df["Country"] == origin_country]["Continent"].iloc[0]
+
+        dest_countries = ["All Destination Countries 🌍"] + sorted(
+            [c for c in master_df["DestinationCountry"].unique() if c != "Unknown"]
+        )
+        dest_country = st.selectbox("✈️ Destination Country to Visit", dest_countries)
+
+    with c2:
+        categories = ["All Categories ✨"] + sorted(master_df["AttractionTypeName"].unique())
+        sel_category = st.selectbox("🎡 Attraction Category", categories)
+
+        visit_modes = sorted(master_df["VisitModeLabel"].unique())
+        sel_mode = st.selectbox("🧳 Traveling With (Visit Mode)", visit_modes)
+
+    with c3:
+        min_rating = st.slider("⭐ Minimum Rating Filter", 1.0, 5.0, 3.5, 0.1)
+        currency = st.radio("💱 Display Price In:", ["USD ($)", "INR (₹)"], horizontal=True)
+
+    results_df = explore_by_country(
+        master_df, origin_country, origin_continent, dest_country, sel_category, min_rating, sel_mode
+    )
+
+    st.markdown("---")
+    if results_df.empty:
+        st.warning("No attractions found matching those exact filters. Try lowering the Minimum Rating or selecting 'All Categories ✨'.")
+    else:
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("🏛️ Matching Places", f"{len(results_df)}")
+        k2.metric("⭐ Avg Place Rating", f"{results_df['AvgRating'].mean():.2f} / 5.0")
+        if currency == "USD ($)":
+            k3.metric("💰 Avg Est. Trip Cost", f"${int(results_df['EstCostUSD'].mean()):,}")
+        else:
+            k3.metric("💰 Avg Est. Trip Cost", f"₹{int(results_df['EstCostINR'].mean()):,}")
+        top_transit = results_df["BestTransport"].mode()[0]
+        k4.metric("🚀 Top Transit Mode", top_transit.split("+")[0].strip())
+
+        # Quick summary table
+        with st.expander("📋 View Full Comparison Table (Places, Categories, Ratings, Prices & Transport)", expanded=True):
+            display_cols = pd.DataFrame({
+                "Attraction": results_df["Attraction"],
+                "City": results_df["DestinationCity"],
+                "Country": results_df["DestinationCountry"],
+                "Category": results_df["AttractionTypeName"],
+                "Rating ⭐": results_df["AvgRating"].round(2),
+                "Reviews": results_df["TotalVisits"],
+                "Est. Travel Cost": (
+                    results_df["EstCostUSD"].apply(lambda x: f"${x:,}")
+                    if currency == "USD ($)"
+                    else results_df["EstCostINR"].apply(lambda x: f"₹{x:,}")
+                ),
+                "Best Mode of Transport": results_df["BestTransport"],
+            })
+            st.dataframe(display_cols, use_container_width=True, hide_index=True)
+
+        # Visual Cards for Top Destinations
+        st.markdown("### 🌟 Top Recommended Places & Travel Plan")
+        cols = st.columns(3)
+        for idx, (_, row) in enumerate(results_df.head(9).iterrows()):
+            price_str = f"${row['EstCostUSD']:,} USD" if currency == "USD ($)" else f"₹{row['EstCostINR']:,} INR"
+            with cols[idx % 3]:
+                st.markdown(
+                    f"""
+                    <div class="card">
+                        <h4>{row['Attraction']}</h4>
+                        <p><strong>📍 Location:</strong> {row['DestinationCity']}, {row['DestinationCountry']}</p>
+                        <p><strong>🎡 Category:</strong> {row['AttractionTypeName']}</p>
+                        <p><strong>⭐ Rating:</strong> {row['AvgRating']:.2f} / 5.0 ({int(row['TotalVisits'])} traveler reviews)</p>
+                        <div><span class="badge-price">💰 Est. Cost: {price_str}</span></div>
+                        <div><span class="badge-transit">{row['BestTransport']}</span></div>
+                        <p style="font-size:0.84rem; margin-top:0.5rem;">📌 {row['AttractionAddress']}</p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+# -----------------------------------------------------------------------------
+# MODULE 2: TOURISM INSIGHTS (EDA)
+# -----------------------------------------------------------------------------
+elif tab == "📊 2. Tourism Insights (EDA)":
+    st.subheader("📊 Global Traveler & Destination Analytics")
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("🧾 Transactions", f"{len(master_df):,}")
-    c2.metric("👤 Travelers", f"{master_df['UserId'].nunique():,}")
+    c1.metric("🧾 Total Trips", f"{len(master_df):,}")
+    c2.metric("👤 Unique Travelers", f"{master_df['UserId'].nunique():,}")
     c3.metric("🏛️ Attractions", f"{master_df['AttractionId'].nunique():,}")
-    c4.metric("⭐ Avg Rating", f"{master_df['Rating'].mean():.2f} / 5.0")
+    c4.metric("⭐ Global Avg Rating", f"{master_df['Rating'].mean():.2f} / 5.0")
 
     col1, col2 = st.columns(2)
     with col1:
         top_types = master_df["AttractionTypeName"].value_counts().head(10).reset_index()
         top_types.columns = ["Type", "Visits"]
-        st.plotly_chart(
-            px.bar(top_types, x="Visits", y="Type", orientation="h", title="🪂 Top Attraction Types"),
-            use_container_width=True,
-        )
+        fig1 = px.bar(top_types, x="Visits", y="Type", orientation="h", title="🪂 Most Visited Categories", color="Visits", color_continuous_scale="Teal")
+        fig1.update_layout(font=dict(color="#0F172A"), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        st.plotly_chart(fig1, use_container_width=True)
     with col2:
         modes = master_df["VisitModeLabel"].value_counts().reset_index()
         modes.columns = ["Mode", "Count"]
-        st.plotly_chart(
-            px.pie(modes, names="Mode", values="Count", hole=0.45, title="🚃 Visit Modes"),
-            use_container_width=True,
-        )
+        fig2 = px.pie(modes, names="Mode", values="Count", hole=0.45, title="🚃 Traveler Visit Modes")
+        fig2.update_layout(font=dict(color="#0F172A"), paper_bgcolor="rgba(0,0,0,0)")
+        st.plotly_chart(fig2, use_container_width=True)
 
-elif tab == "⭐ 2. Rating Regression":
+# -----------------------------------------------------------------------------
+# MODULE 3: SATISFACTION PREDICTOR (REGRESSION)
+# -----------------------------------------------------------------------------
+elif tab == "⭐ 3. Satisfaction Predictor":
+    st.subheader("⭐ Predict User Satisfaction Rating")
     m1, m2 = st.columns(2)
-    m1.metric("📉 RMSE", reg_metrics["RMSE"])
-    m2.metric("📈 R² Score", reg_metrics["R2"])
+    m1.metric("📉 Model RMSE", reg_metrics["RMSE"])
+    m2.metric("📈 Model R² Score", reg_metrics["R2"])
 
     c1, c2, c3 = st.columns(3)
-    cont = c1.selectbox("🌍 Continent", sorted(encoders["Continent"].classes_))
-    reg = c1.selectbox("🗺️ Region", sorted(master_df[master_df["Continent"] == cont]["Region"].unique()))
-    coun = c1.selectbox("🏳️ Country", sorted(master_df[master_df["Region"] == reg]["Country"].unique()))
+    cont = c1.selectbox("🌍 Origin Continent", sorted(encoders["Continent"].classes_))
+    reg = c1.selectbox("🗺️ Origin Region", sorted(master_df[master_df["Continent"] == cont]["Region"].unique()))
+    coun = c1.selectbox("🏳️ Origin Country", sorted(master_df[master_df["Region"] == reg]["Country"].unique()))
     dest = c2.selectbox("✈️ Destination City", sorted(encoders["DestinationCity"].classes_))
-    atype = c2.selectbox("🎡 Attraction Type", sorted(encoders["AttractionTypeName"].classes_))
-    month = c3.slider("📅 Month", 1, 12, 7)
-    u_avg = c3.slider("👤 User Avg Rating", 1.0, 5.0, float(master_df["Rating"].mean()), 0.1)
+    atype = c2.selectbox("🎡 Attraction Category", sorted(encoders["AttractionTypeName"].classes_))
+    month = c3.slider("📅 Travel Month", 1, 12, 7)
+    u_avg = c3.slider("👤 Traveler Avg Rating", 1.0, 5.0, float(master_df["Rating"].mean()), 0.1)
 
-    if st.button("🚀 Forecast Rating"):
+    if st.button("🚀 Forecast Satisfaction Score"):
         X_in = pd.DataFrame({
             "Continent": [encoders["Continent"].transform([cont])[0]],
             "Region": [encoders["Region"].transform([reg])[0]],
@@ -111,18 +294,22 @@ elif tab == "⭐ 2. Rating Regression":
         pred = reg_model.predict(X_in)[0]
         st.success(f"🎯 Predicted Satisfaction Score: **{pred:.2f} / 5.00 ⭐**")
 
-elif tab == "🧳 3. Mode Classifier":
+# -----------------------------------------------------------------------------
+# MODULE 4: TRAVELER MODE CLASSIFIER
+# -----------------------------------------------------------------------------
+elif tab == "🧳 4. Traveler Mode Classifier":
+    st.subheader("🧳 Predict Traveler Segment & Behavior")
     m1, m2 = st.columns(2)
-    m1.metric("🎯 Accuracy", f"{clf_metrics['Accuracy']}%")
-    m2.metric("⚖️ Macro F1", clf_metrics["F1"])
+    m1.metric("🎯 Model Accuracy", f"{clf_metrics['Accuracy']}%")
+    m2.metric("⚖️ Balanced Macro F1", clf_metrics["F1"])
 
     c1, c2 = st.columns(2)
     cont = c1.selectbox("🌍 Continent", sorted(encoders["Continent"].classes_), key="c_cont")
     reg = c1.selectbox("🗺️ Region", sorted(master_df[master_df["Continent"] == cont]["Region"].unique()), key="c_reg")
     coun = c1.selectbox("🏳️ Country", sorted(master_df[master_df["Region"] == reg]["Country"].unique()), key="c_coun")
     dest = c2.selectbox("🏝️ Destination City", sorted(encoders["DestinationCity"].classes_), key="c_dest")
-    atype = c2.selectbox("🪂 Attraction Type", sorted(encoders["AttractionTypeName"].classes_), key="c_type")
-    month = c2.slider("🗓️ Month", 1, 12, 8, key="c_month")
+    atype = c2.selectbox("🪂 Attraction Category", sorted(encoders["AttractionTypeName"].classes_), key="c_type")
+    month = c2.slider("🗓️ Travel Month", 1, 12, 8, key="c_month")
 
     if st.button("🔍 Classify Traveler"):
         X_in = pd.DataFrame({
@@ -140,43 +327,7 @@ elif tab == "🧳 3. Mode Classifier":
         label = encoders["VisitModeLabel"].inverse_transform([idx])[0]
         st.success(f"🏷️ Predicted Visit Mode: **{label}**")
 
-        prob_df = pd.DataFrame({"Mode": encoders["VisitModeLabel"].classes_, "Prob (%)": np.round(probs * 100, 1)})
-        st.plotly_chart(px.bar(prob_df, x="Prob (%)", y="Mode", orientation="h"), use_container_width=True)
-
-elif tab == "🗺️ 4. Recommender":
-    rec_type = st.radio("Mode:", ["🎯 Persona Filter", "👤 User Collaborative Filter"], horizontal=True)
-
-    if rec_type == "🎯 Persona Filter":
-        c1, c2, c3 = st.columns(3)
-        d_city = c1.selectbox("📍 City", ["All Cities 🌍"] + sorted(master_df["DestinationCity"].unique()))
-        a_type = c2.selectbox("🎡 Type", ["All Types ✨"] + sorted(master_df["AttractionTypeName"].unique()))
-        v_mode = c3.selectbox("🧳 Visit Mode", sorted(master_df["VisitModeLabel"].unique()))
-
-        if st.button("✨ Recommend Attractions"):
-            recs = recommend_by_persona(master_df, d_city, a_type, v_mode)
-            cols = st.columns(3)
-            for i, (_, row) in enumerate(recs.iterrows()):
-                with cols[i % 3]:
-                    st.markdown(
-                        f"<div class='card'><h4>{row['Attraction']}</h4>"
-                        f"<p>📍 {row['DestinationCity']} | 🎡 {row['AttractionTypeName']}<br>"
-                        f"⭐ <b>{row['AvgRating']:.2f}/5.0</b> ({int(row['TotalVisits'])} visits)</p></div>",
-                        unsafe_allow_html=True,
-                    )
-    else:
-        users = sorted(master_df["UserId"].value_counts()[lambda x: x >= 2].index.tolist())
-        uid = st.selectbox("👤 Select UserId:", users[:500])
-        if st.button("🤝 Get Personalized Matches"):
-            visited, recs = recommend_for_user(master_df, uid)
-            st.write("**Past Visits:**")
-            st.dataframe(visited, use_container_width=True)
-            st.write("**Recommended Next Stops:**")
-            cols = st.columns(3)
-            for i, (_, row) in enumerate(recs.iterrows()):
-                with cols[i % 3]:
-                    st.markdown(
-                        f"<div class='card'><h4>{row['Attraction']}</h4>"
-                        f"<p>📍 {row['DestinationCity']} | 🔗 Match: <b>{row['MatchScore']*100:.1f}%</b><br>"
-                        f"⭐ <b>{row['AvgRating']:.2f}/5.0</b></p></div>",
-                        unsafe_allow_html=True,
-                    )
+        prob_df = pd.DataFrame({"Mode": encoders["VisitModeLabel"].classes_, "Probability (%)": np.round(probs * 100, 1)})
+        fig_p = px.bar(prob_df, x="Probability (%)", y="Mode", orientation="h", color="Probability (%)", color_continuous_scale="Teal")
+        fig_p.update_layout(font=dict(color="#0F172A"), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        st.plotly_chart(fig_p, use_container_width=True)
